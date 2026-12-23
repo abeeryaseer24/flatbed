@@ -39,6 +39,7 @@ async function route() {
   const y = at === last ? scrollY : 0; last = at; leave = view.stop || (() => {}); app.replaceChildren(view.el); scrollTo(0, y);
 }
 addEventListener('hashchange', route);
+addEventListener('store-blocked', () => app.replaceChildren(h('main', { class: 'plain' }, h('div', { class: 'empty' }, h('h1', {}, 'Close the other Flatbed tab'), h('p', {}, 'An older version of Flatbed is still open. Close it and this page continues by itself. Your documents are safe.')))));
 gate().then(() => { route(); sweep().catch(() => {}); });
 if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || location.search === '?sw')) {
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { // fetch the PDF library early, so PDFs work offline too

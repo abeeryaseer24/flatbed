@@ -3,6 +3,7 @@ const open = new Promise((done, fail) => {
   const r = indexedDB.open('flatbed', 2);
   r.onupgradeneeded = () => { for (const s of ['docs', 'pages', 'folders', 'kit']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); };
   r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); location.reload(); }; done(r.result); }; r.onerror = () => fail(r.error);
+  r.onblocked = () => dispatchEvent(new Event('store-blocked')); // an older version is open in another tab; this carries on once it closes
 });
 async function run(names, mode, work) {
   const db = await open;

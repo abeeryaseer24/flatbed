@@ -1,6 +1,6 @@
 // The app itself is precached. The PDF, QR and text libraries are large, so each
 // is fetched and kept the first time it is used.
-const VERSION = 'flatbed-2', LIBS = 'flatbed-ocr-1', SHARED = 'flatbed-shared';
+const VERSION = 'flatbed-3', LIBS = 'flatbed-ocr-1', SHARED = 'flatbed-shared';
 const FILES = ['./', 'style.css', 'manifest.webmanifest', 'icons/180.png', 'icons/192.png', 'icons/512.png',
   ...['main', 'app', 'ui', 'store', 'imaging', 'worker', 'detect', 'process', 'marks', 'pdf', 'pdfkit', 'zip', 'office', 'camera', 'crop', 'export', 'ocr', 'text', 'pick', 'lock', 'backup', 'views/home', 'views/files', 'views/doc', 'views/page', 'views/mark', 'views/scan', 'views/tools', 'views/settings'].map(f => `src/${f}.js`), 'vendor/qr/jsqr.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
