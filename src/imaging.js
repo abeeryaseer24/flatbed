@@ -1,5 +1,6 @@
 // Decoding, encoding and the page pipeline: photo -> corners -> flat, clean page.
 import { getPage, editPage } from './store.js';
+import { drawMarks } from './marks.js';
 
 let seq = 0;
 const waiting = new Map(), worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
@@ -50,13 +51,24 @@ export function develop(pageId) {
       const found = await detectIn(new ImageData(new Uint8ClampedArray(px.data), px.width, px.height), true);
       page = await editPage(pageId, p => ({ quad: p.quad || (found ? tuck(found.quad) : whole(px.width, px.height)), found: !!found })); if (!page) return null;
     }
-    const { quad, rot, filter } = page, res = await ask({ op: 'page', quad, rot, filter }, px), c = canvas(res.width, res.height);
+    const { quad, rot, filter, adj } = page, res = await ask({ op: 'page', quad, rot, filter, adj }, px), c = canvas(res.width, res.height);
     c.getContext('2d').putImageData(new ImageData(res.data, res.width, res.height), 0, 0);
+    let base = null; if (page.marks?.length) { base = await toJpeg(c, 0.92); await drawMarks(c, page.marks); } // the unmarked page is kept so marks stay editable
     const out = await toJpeg(c, 0.9), thumb = await toJpeg(draw(c, 640), 0.82);
-    page = await editPage(pageId, { out, thumb, ow: c.width, oh: c.height, stale: false });
+    page = await editPage(pageId, { out, base, thumb, ow: c.width, oh: c.height, stale: false });
     listeners.forEach(f => f(page));
     return page;
   });
   jobs.set(pageId, job); chain = job.catch(() => {});
   return job;
+}
+// A flat copy of part of a photo, for composing ID cards.
+export async function flatCopy(photo, quad) {
+  const res = await ask({ op: 'page', quad, rot: 0, filter: 'original' }, pixels(draw(await decode(photo)))), c = canvas(res.width, res.height);
+  c.getContext('2d').putImageData(new ImageData(res.data, res.width, res.height), 0, 0); return c;
+}
+// A page that is already flat, such as one from a PDF.
+export async function flatPage(c, quality = 0.88) {
+  const photo = await toJpeg(c, quality);
+  return { photo, out: photo, thumb: await toJpeg(draw(c, 640), 0.82), width: c.width, height: c.height, ow: c.width, oh: c.height, quad: whole(c.width, c.height), filter: 'original', stale: false };
 }

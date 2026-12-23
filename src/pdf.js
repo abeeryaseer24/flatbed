@@ -23,7 +23,7 @@ export function buildPdf(pages, { size = 'a4', title = 'Scan', date = new Date()
   obj(4, `<< /Title <${hex}> /Producer (Flatbed) /CreationDate (D:${date.toISOString().replace(/\D/g, '').slice(0, 14)}Z) >>`);
   pages.forEach((p, i) => {
     const id = kids[i], wide = p.width > p.height;
-    let [W, H] = SIZES[size] || [p.width * 0.36, p.height * 0.36]; // 200 dpi when fitted to the page
+    let [W, H] = SIZES[size] || p.points || [p.width * 0.36, p.height * 0.36]; // 200 dpi when fitted to the page
     if (SIZES[size] && wide) [W, H] = [H, W];
     const s = Math.min(W / p.width, H / p.height), w = p.width * s, h = p.height * s, x = (W - w) / 2, y = (H - h) / 2;
     let c = `q ${n(w)} 0 0 ${n(h)} ${n(x)} ${n(y)} cm /Im Do Q\n`;

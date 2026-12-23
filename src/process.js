@@ -1,7 +1,7 @@
 // Flattening and clean-up. Works on {width, height, data} in RGBA.
 
 // Coefficients taking the unit square to the quad.
-function homography([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+export function homography([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
   const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, d = dx1 * dy2 - dx2 * dy1;
   const g = (sx * dy2 - dx2 * sy) / d, h = (dx1 * sy - sx * dy1) / d;
   return [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h];
@@ -73,10 +73,18 @@ function paper({ width: W, height: H, data }) {
   return { size, gw, gh, g: sm };
 }
 
-export const FILTERS = ['clean', 'original', 'grey', 'bw'];
+// Brightness and contrast, each -100 to 100.
+export function tune(img, { b = 0, c = 0 } = {}) {
+  if (!b && !c) return img;
+  const k = c >= 0 ? 1 + c / 50 : 1 + c / 130, lut = new Uint8ClampedArray(256), d = img.data;
+  for (let i = 0; i < 256; i++) lut[i] = (i - 128) * k + 128 + b * 1.1;
+  for (let i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }
+  return img;
+}
+export const FILTERS = ['clean', 'vivid', 'original', 'grey', 'bw'];
 export function enhance(img, filter) {
   if (filter === 'original') return img;
-  const { width: W, height: H, data } = img, { size, gw, gh, g } = paper(img);
+  const colour = filter === 'clean' || filter === 'vivid', { width: W, height: H, data } = img, { size, gw, gh, g } = paper(img);
   const curve = new Uint8ClampedArray(1025); // input is value / paper, 1024 = paper white
   for (let i = 0; i <= 1024; i++) {
     const v = i / 1024;
@@ -90,9 +98,10 @@ export function enhance(img, filter) {
       for (let c = 0; c < 3; c++) {
         const b = (g[(y0 * gw + x0) * 3 + c] * (1 - fx) + g[(y0 * gw + x1) * 3 + c] * fx) * (1 - fy) + (g[(y1 * gw + x0) * 3 + c] * (1 - fx) + g[(y1 * gw + x1) * 3 + c] * fx) * fy;
         const v = Math.min(1024, (data[o + c] / b) * 1024);
-        if (filter === 'clean') data[o + c] = curve[v | 0]; else l += v * (c === 1 ? 0.59 : c ? 0.11 : 0.3);
+        if (colour) data[o + c] = curve[v | 0]; else l += v * (c === 1 ? 0.59 : c ? 0.11 : 0.3);
       }
-      if (filter !== 'clean') data[o] = data[o + 1] = data[o + 2] = curve[l | 0];
+      if (!colour) data[o] = data[o + 1] = data[o + 2] = curve[l | 0];
+      else if (filter === 'vivid') { const m = data[o] * 0.3 + data[o + 1] * 0.59 + data[o + 2] * 0.11, dark = m < 200 ? 0.88 : 1; for (let c = 0; c < 3; c++) data[o + c] = (m + (data[o + c] - m) * 1.7) * dark; }
     }
   }
   return img;

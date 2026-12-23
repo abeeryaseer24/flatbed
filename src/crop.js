@@ -5,7 +5,7 @@ import { decode, findSheet, whole } from './imaging.js';
 const convex = q => q.every((p, i) => { const a = q[(i + 1) % 4], b = q[(i + 2) % 4]; return (a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0]) > 1; });
 const NAMES = ['Top left corner', 'Top right corner', 'Bottom right corner', 'Bottom left corner', 'Top side', 'Right side', 'Bottom side', 'Left side'];
 
-export async function cropScreen({ page, onsave, oncancel }) {
+export async function cropScreen({ page, onsave, oncancel, title = 'Adjust corners', done = 'Done' }) {
   const img = await decode(page.photo), W = page.width, H = page.height; img.alt = 'Photo to crop'; img.draggable = false;
   const url = URL.createObjectURL(page.photo); img.src = url;
   let q = (page.quad || whole(W, H)).map(p => [...p]), scale = 1;
@@ -46,7 +46,7 @@ export async function cropScreen({ page, onsave, oncancel }) {
     const end = () => { off = null; loupe.hidden = true; }; g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
     g.addEventListener('keydown', e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const s = spot(i), k = (e.shiftKey ? 10 : 2) / scale; move(i, s[0] + d[0] * k, s[1] + d[1] * k); });
   });
-  const el = h('main', { class: 'crop' }, h('header', { class: 'bar' }, round('close', 'Cancel', oncancel), h('h1', {}, 'Adjust corners'), h('button', { type: 'button', class: 'main', onclick: () => onsave(q) }, 'Done')), stage,
+  const el = h('main', { class: 'crop' }, h('header', { class: 'bar' }, round('close', 'Cancel', oncancel), h('h1', {}, title), h('button', { type: 'button', class: 'main', onclick: () => onsave(q) }, done)), stage,
     h('footer', { class: 'tools' }, tool('auto', 'Find page', async () => { const f = await findSheet(page.photo); if (f) { q = f; paint(); } else toast('No page edges found. Drag the corners instead.'); }), tool('photos', 'Whole photo', () => { q = whole(W, H); paint(); })));
   const watch = new ResizeObserver(fit); watch.observe(stage); paint();
   return { el, stop() { watch.disconnect(); URL.revokeObjectURL(url); } };
