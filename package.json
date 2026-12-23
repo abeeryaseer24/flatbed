@@ -1,0 +1,11 @@
+{
+  "name": "flatbed",
+  "version": "1.0.0",
+  "description": "Free document scanner that runs entirely on your phone or tablet",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test"
+  }
+}
