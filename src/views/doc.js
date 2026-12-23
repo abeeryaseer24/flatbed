@@ -5,6 +5,7 @@ import { develop, onPage } from '../imaging.js';
 import { go, nav, urls, count, failed, addFiles } from '../app.js';
 import { pickDoc, pickFolder, editTags } from '../pick.js';
 import { exportDialog } from '../export.js';
+import { printPages } from '../print.js';
 import { textDialog } from '../text.js';
 
 export async function docView(id) {
@@ -50,7 +51,7 @@ export async function docView(id) {
   const options = () => menu(d.title, [
     ['check', 'Select and reorder pages', start], ['tag', 'Tags', async () => { await editTags([id]); d.tags = (await db.getDoc(id)).tags; }, d.tags.join(', ')], ['move', 'Move to a folder', async () => { const to = await pickFolder(); if (to !== undefined) { await db.fileDoc(id, { folder: to }); toast('Moved'); } }],
     ['copy', 'Duplicate', async () => { const c = await db.copyDoc(id); go(`#/doc/${c.id}`, true); toast('This is the copy'); }], ['merge', 'Add another document', async () => { const from = await pickDoc('Add pages from', { not: [id] }); if (from) { await db.sendPages(from, (await db.getDoc(from)).pages, id, true); nav.reload(); toast('Pages added'); } }],
-    ['lock', 'Export with a password', () => exportDialog(d, { focus: 'password' })],
+    pages.length ? ['print', 'Print', () => printPages(d).catch(failed)] : null, ['lock', 'Export with a password', () => exportDialog(d, { focus: 'password' })],
     ['bin', 'Move to the bin', async () => { const undo = await db.trashDocs([id]); go('#/files', true); toast('Moved to the bin', 'Undo', async () => { await undo(); nav.reload(); }); }]]);
   const off = onPage(p => cells.get(p.id)?.replaceChildren(face(p)));
   bars();

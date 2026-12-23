@@ -40,7 +40,7 @@ export async function build(title, pages, opt) {
     const jpeg = new Uint8Array(await shots[i].arrayBuffer()), info = jpegInfo(jpeg), k = info.width / pages[i].ow;
     parts.push({ jpeg, ...info, words: (pages[i].text?.words || []).map(w => ({ text: w.text, x0: w.x0 * k, y0: w.y0 * k, x1: w.x1 * k, y1: w.y1 * k })) });
   }
-  let out = buildPdf(parts, { size: opt.size, title }); if (opt.password) out = await protect(out, opt.password);
+  let out = buildPdf(parts, { size: opt.size, title, per: opt.per }); if (opt.password) out = await protect(out, opt.password);
   return [new File([out], `${name}.pdf`, { type: 'application/pdf' })];
 }
 
@@ -55,13 +55,13 @@ export function delivery(close) {
 
 export async function exportDialog(doc, { ids, kind = 'pdf', focus } = {}) {
   let turn = 0, pages = (await getPages(doc)).filter(p => !ids || ids.includes(p.id));
-  const opt = { kind, size: pref('size', 'a4'), quality: pref('quality', 'standard'), password: '', watermark: '', numbers: false };
+  const opt = { kind, size: pref('size', 'a4'), quality: pref('quality', 'standard'), password: '', watermark: '', numbers: false, per: 1 };
   const note = h('p', { class: 'note', role: 'status' }), extra = h('div', {}), out = delivery(() => d.close());
   const field = (key, label, type, tip) => h('label', { class: 'labelled' }, h('span', {}, label), h('input', { class: 'field', type, value: opt[key], placeholder: tip, autocomplete: 'off', maxLength: 60, onchange: e => { opt[key] = e.target.value.trim(); make(); } }));
   const more = h('details', { open: !!focus }, h('summary', {}, 'Password, watermark, page numbers'));
   function controls() {
     const pic = ['pdf', 'jpg'].includes(opt.kind); more.replaceChildren(more.firstChild, ...(opt.kind === 'pdf' ? [field('password', 'Password', 'text', 'None')] : []), field('watermark', 'Watermark', 'text', 'None'), h('label', { class: 'row' }, h('span', { class: 'grow' }, 'Page numbers'), h('input', { type: 'checkbox', class: 'tick', checked: opt.numbers, onchange: e => { opt.numbers = e.target.checked; make(); } })));
-    extra.replaceChildren(...(opt.kind === 'pdf' ? [choice('Paper', [['a4', 'A4'], ['letter', 'Letter'], ['fit', 'Same as page']], opt.size, v => { opt.size = v; localStorage.setItem('size', v); make(); })] : []),
+    extra.replaceChildren(...(opt.kind === 'pdf' ? [choice('Paper', [['a4', 'A4'], ['letter', 'Letter'], ['fit', 'Same as page']], opt.size, v => { opt.size = v; localStorage.setItem('size', v); make(); }), pages.length > 1 ? choice('Pages on each sheet', [[1, '1'], [2, '2'], [4, '4']], opt.per, v => { opt.per = v; make(); }) : ''] : []),
       ...(pic ? [choice('Quality', [['small', 'Small file'], ['standard', 'Standard'], ['best', 'Best']], opt.quality, v => { opt.quality = v; localStorage.setItem('quality', v); make(); }), more] : []));
   }
   async function make() {

@@ -15,11 +15,13 @@ A free document scanner for phones and tablets. No account, no adverts, no water
 
 **Organise**
 - Folders inside folders, tags, search through names and recognised text, sorting, grid or list
+- Offers the first line of the text as the document name
 - Merge documents, and a bin that keeps deleted ones for 30 days
 
 **Export and convert**
 - PDF, JPG, one long image, Word, Excel or plain text
 - Password (AES-256), watermark and page numbers
+- Two or four pages on each sheet, and printing straight from the app
 - Reads text in English and Bangla. English text in the PDF can be searched and copied
 - Merge PDFs, extract pages, compress, add or remove a password
 
@@ -31,6 +33,8 @@ A free document scanner for phones and tablets. No account, no adverts, no water
 ## Install
 
 Flatbed is a web app. It needs to be served over HTTPS for the camera to work.
+
+Tap **Install** on the home page. If the browser has no install prompt, Flatbed shows the steps:
 
 - iPhone and iPad: open it in Safari, tap Share, then Add to Home Screen
 - Android: open it in Chrome, open the menu, then Install app

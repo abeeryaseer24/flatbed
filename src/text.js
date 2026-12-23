@@ -1,8 +1,10 @@
 // The text read from pages: read, correct, copy, share.
-import { h, dialog, choice, toast } from './ui.js';
+import { h, icon, dialog, choice, toast } from './ui.js';
 import * as db from './store.js';
 import { develop } from './imaging.js';
 import { readPages, LANGS } from './ocr.js';
+import { suggestName } from './name.js';
+import { nav } from './app.js';
 
 export async function textDialog(d, ids) {
   let lang = localStorage.getItem('lang') || 'eng', stop = false, running = false;
@@ -11,6 +13,8 @@ export async function textDialog(d, ids) {
   async function fill() {
     const pages = await load(), some = pages.some(p => p.text);
     body.replaceChildren(...pages.filter(p => p.text).map(p => h('label', {}, ids.length > 1 ? h('span', {}, `Page ${d.pages.indexOf(p.id) + 1}`) : '', h('textarea', { value: p.text.text, rows: Math.min(14, Math.max(3, p.text.text.split('\n').length)), placeholder: 'No text was found on this page.', 'aria-label': `Text of page ${d.pages.indexOf(p.id) + 1}`, onchange: e => db.editPage(p.id, q => ({ text: { ...q.text, text: e.target.value } })) }))));
+    const idea = /^Scan .+, .+/.test(d.title) && d.pages[0] === ids[0] ? suggestName(pages[0]?.text?.text) : ''; // only while the document still has its automatic name
+    if (idea) body.prepend(h('button', { type: 'button', class: 'row', onclick: async () => { await db.editDoc(d.id, { title: idea }); dlg.close(); nav.reload(); toast(`Named ${idea}`); } }, icon('tag'), h('span', { class: 'grow' }, h('strong', {}, 'Use its first line as the name'), h('small', {}, idea))));
     copy.hidden = !some; read.textContent = some ? 'Read again' : 'Read text'; read.className = some ? 'second' : 'main';
     if (!running) note.textContent = some ? 'Check it against the page. Changes you make here are kept.' : 'Pages are read on this device. The first time, about 8 MB is downloaded, and after that it works offline.';
   }

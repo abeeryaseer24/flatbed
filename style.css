@@ -128,3 +128,8 @@ summary { padding: 10px 0; font-weight: 600; color: var(--act); cursor: pointer;
 }
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --ground: #141a18; --card: #1d2523; --text: #eaf0ec; --quiet: #a5b3ac; --line: #303b37; --act: #7cc9b1; --on: #10211c; --tile: #24443b; --edge: #56655f; --field: #141a18; --bad: #ff9c90; } }
 @media (prefers-reduced-motion: reduce) { .tick, .tick::after { transition: none; } }
+
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); } .notice .icon { color: var(--act); flex: none; } .notice p { flex: 1 1 200px; margin: 0; } .notice strong, .notice small { display: block; } .notice small { color: var(--quiet); font-size: .88rem; } .notice span { display: flex; gap: 8px; } .notice .main { background: var(--act); color: var(--on, #fff); } .notice[hidden] { display: none; }
+.steps { margin: 0 0 16px; padding-left: 24px; line-height: 1.5; list-style: decimal; } .steps li { padding: 6px 0 6px 4px; }
+.printout { display: none; }
+@media print { @page { margin: 0; } html, body { background: #fff !important; height: auto !important; margin: 0; } body > :not(.printout) { display: none !important; } .printout { display: block; } .printout div { height: 100vh; display: grid; place-items: center; break-after: page; break-inside: avoid; overflow: hidden; } .printout div:last-child { break-after: auto; } .printout img { max-width: 100%; max-height: 100vh; width: 100%; height: 100%; object-fit: contain; } }

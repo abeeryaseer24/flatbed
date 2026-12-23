@@ -48,3 +48,18 @@ test('brightness and contrast', () => {
   const px = v => ({ width: 1, height: 1, data: new Uint8ClampedArray([v, v, v, 255]) });
   assert.ok(tune(px(100), { b: 50 }).data[0] > 140); assert.ok(tune(px(100), { c: 50 }).data[0] < 80); assert.equal(tune(px(100), {}).data[0], 100);
 });
+test('several pages share a sheet, and every word stays', async () => {
+  const page = (w, wide) => ({ jpeg, width: wide ? 1400 : 1000, height: wide ? 1000 : 1400, grey: true, words: [{ text: w, x0: 100, y0: 100, x1: 400, y1: 140 }] }), five = ['One', 'Two', 'Three', 'Four', 'Five'];
+  const { PDFDocument } = await import('../vendor/pdf/pdf-lib.js').then(m => m.PDFDocument ? m : m.default);
+  for (const [per, wide, sheets, across] of [[1, false, 5, false], [2, false, 3, true], [2, true, 3, false], [4, false, 2, false], [4, true, 2, true]]) {
+    const b = buildPdf(five.map(w => page(w, wide)), { per }), d = await PDFDocument.load(b), s = new TextDecoder('latin1').decode(b);
+    assert.equal(d.getPageCount(), sheets, `${per} ${wide}`); const { width, height } = d.getPage(0).getSize(); assert.equal(width > height, per === 1 ? wide : across);
+    five.forEach(w => assert.ok(s.includes(`(${w} )`))); assert.equal((s.match(/ Do Q/g) || []).length, 5);
+    for (const m of s.matchAll(/q ([\d.]+) 0 0 ([\d.]+) (-?[\d.]+) (-?[\d.]+) cm/g)) { const [w, hh, x, y] = m.slice(1).map(Number); assert.ok(x >= -0.01 && y >= -0.01 && x + w <= width + 0.02 && y + hh <= height + 0.02); }
+  }
+});
+test('a name comes from the first line that reads like a heading', async () => {
+  const { suggestName: s } = await import('../src/name.js');
+  assert.equal(s('12/03\n\n— Lecture 4: Fourier Series —\nbody'), 'Lecture 4: Fourier Series'); assert.equal(s('|| .\n~~\n42'), ''); assert.equal(s(''), ''); assert.equal(s('পরীক্ষার রুটিন ২০২৬\nx'), 'পরীক্ষার রুটিন ২০২৬');
+  assert.ok(s('This is a very long first line that keeps going well past the limit for names here').length <= 60); assert.equal(s('info@site.com\nInvoice for March'), 'Invoice for March');
+});

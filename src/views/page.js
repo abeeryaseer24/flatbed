@@ -7,6 +7,7 @@ import { turnMarks } from '../marks.js';
 import { go, nav, urls, failed } from '../app.js';
 import { pickDoc } from '../pick.js';
 import { exportDialog } from '../export.js';
+import { printPages } from '../print.js';
 import { textDialog } from '../text.js';
 
 const FILTERS = [['clean', 'Clean'], ['vivid', 'Vivid'], ['original', 'Original'], ['grey', 'Grey'], ['bw', 'B&W']];
@@ -25,7 +26,7 @@ export async function pageView(docId, pageId) {
       d.pages.length > 1 ? h('button', { type: 'button', class: 'second', onclick: async () => { one.close(); toast('Applying to every page'); try { for (const i of d.pages) if (i !== pageId) { await db.editPage(i, () => ({ filter: p.filter, adj: p.adj, stale: true })); await develop(i); } db.editDoc(docId, {}); toast('All pages now look like this one'); } catch (e) { failed(e); } } }, 'Use on all pages') : '', h('button', { type: 'button', class: 'main', onclick: () => one.close() }, 'Done')));
     one.classList.add('low');
   }
-  const more = () => menu(`Page ${at + 1}`, [['share', 'Export this page', () => exportDialog(d, { ids: [pageId], kind: 'jpg' })],
+  const more = () => menu(`Page ${at + 1}`, [['share', 'Export this page', () => exportDialog(d, { ids: [pageId], kind: 'jpg' })], ['print', 'Print this page', () => printPages(d, [pageId]).catch(failed)],
     ['copy', 'Copy to another document', async () => { const t = await pickDoc('Copy to', { not: [docId], create: 'New document' }); if (t) { await db.sendPages(docId, [pageId], t, true); toast('Page copied', 'Open', () => go(`#/doc/${t}`)); } }],
     ['move', 'Move to another document', async () => { const t = await pickDoc('Move to', { not: [docId], create: 'New document' }); if (t) { await db.sendPages(docId, [pageId], t, false); const next = d.pages[at + 1] || d.pages[at - 1]; go(next ? `#/doc/${docId}/page/${next}` : `#/doc/${docId}`, true); toast('Page moved', 'Open', () => go(`#/doc/${t}`)); } }], ['bin', 'Delete page', remove]]);
   const stage = h('div', { class: 'stage' }, sheet); let sx = null, sy = 0;

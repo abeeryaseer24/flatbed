@@ -1,5 +1,6 @@
 // What the pages share: moving between them, adding photos and PDFs, small text helpers.
-import { h, icon, toast, askText } from './ui.js';
+import { h, icon, toast, askText, dialog } from './ui.js';
+import { prompt, steps } from './install.js';
 import * as db from './store.js';
 import { preparePhoto, develop, flatPage } from './imaging.js';
 import { openPdf, drawPage } from './pdfkit.js';
@@ -16,6 +17,10 @@ export function urls() { const made = []; return { link: b => { const u = URL.cr
 const TABS = [['', 'home', 'Home'], ['files', 'folder', 'Files'], null, ['tools', 'grid', 'Tools'], ['settings', 'gear', 'Settings']];
 export const tabs = now => h('nav', { class: 'tabs', 'aria-label': 'Main' }, TABS.map(t => (t ? h('a', { href: `#/${t[0]}`, class: 'tab', 'aria-current': t[0] === now ? 'page' : null }, icon(t[1]), h('span', {}, t[2])) : h('button', { type: 'button', class: 'shutter', 'aria-label': 'Scan a new document', onclick: () => go('#/scan/doc') }, icon('camera')))));
 
+export async function install() {
+  if (await prompt() !== null) return;
+  dialog('Install Flatbed', h('ol', { class: 'steps' }, steps('Flatbed').map(s => h('li', {}, s))), h('p', { class: 'say' }, 'It then opens full screen from its own icon and works offline. Scans you already made in this browser may not appear in the installed app on an iPhone or iPad, so back them up first.'));
+}
 // Adds photos to a document, making one if needed. Resolves to the document id.
 export async function addPhotos(files, docId, folder) {
   let id = docId, bad = 0;
